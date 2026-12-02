@@ -244,6 +244,9 @@ export const API_ROUTES = {
   aiCharacterInterview: r('POST', '/ai/character-interview', 'U'),
   aiAgentAct: r('POST', '/ai/agent-act', 'U'),
   aiStoryboardFromScene: r('POST', '/ai/storyboard-from-scene', 'U'),
+  aiAssignSceneBeat: r('POST', '/ai/assign-scene-beat', 'U'),
+  aiInsertShots: r('POST', '/ai/insert-shots', 'U'),
+  aiStoryboardFromShot: r('POST', '/ai/storyboard-from-shot', 'U'),
   aiJobCreate: r('POST', '/documents/:did/ai/jobs', 'U,Krw', 'ai.run'),
   aiJobsList: r('GET', '/documents/:did/ai/jobs', 'U,Kr', 'document.read'),
   aiSceneSummaries: r(

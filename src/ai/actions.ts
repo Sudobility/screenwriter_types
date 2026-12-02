@@ -31,6 +31,9 @@ export const AI_ACTIONS = [
   'character-interview',
   'agent-act',
   'storyboard-from-scene',
+  'assign-scene-beat',
+  'insert-shots',
+  'storyboard-from-shot',
 ] as const;
 export type AiAction = (typeof AI_ACTIONS)[number];
 export const aiActionSchema = z.enum(AI_ACTIONS);
@@ -60,6 +63,17 @@ export const AI_ACTION_LIMITS = {
   idMax: 64,
   /** Storyboard: how many line-art frames one scene's storyboard may hold. */
   storyboardShotsMax: 8,
+  /** Beat assignment: the candidate beats sent with one scene, and their text sizes. */
+  beatsMax: 200,
+  beatTitleMax: 200,
+  beatBodyMax: 4_000,
+  /** Shot breakdown: how many SHOTs one scene may be split into, and a shot's text sizes. */
+  shotsPerSceneMax: 12,
+  shotLabelMax: 80,
+  shotDescriptionMax: 1_000,
+  shotCameraMax: 200,
+  /** Shot storyboard: how many line-art frames one shot may hold (more only when the camera moves). */
+  framesPerShotMax: 6,
   /**
    * Smart Paste: text taken from the clipboard. Counted in words (what the writer sees and what is priced) and in
    * characters (a hard ceiling for the request body). The script limit is lower because its output is as long as
@@ -1042,6 +1056,160 @@ export type StoryboardFromSceneResult = z.infer<
   typeof storyboardFromSceneResultSchema
 >;
 
+// ---- O. assign-scene-beat (pick the one beat a scene serves) ----
+
+/** A candidate beat the model chooses among, in the order the request lists them (1-based). */
+export const beatCandidateSchema = z.strictObject({
+  title: z.string().trim().min(1).max(AI_ACTION_LIMITS.beatTitleMax),
+  body: z.string().trim().max(AI_ACTION_LIMITS.beatBodyMax).optional(),
+});
+export type BeatCandidate = z.infer<typeof beatCandidateSchema>;
+
+export const assignSceneBeatRequestSchema = z.strictObject({
+  scene: z.strictObject({
+    heading: z
+      .string()
+      .max(AI_ACTION_LIMITS.locationMax + AI_ACTION_LIMITS.timeMax + 16)
+      .optional(),
+    elements: z
+      .array(scriptElementSchema)
+      .min(1)
+      .max(AI_ACTION_LIMITS.sceneElementsMax),
+  }),
+  /** The beats to choose among, in order; the model answers with the 1-based position it picks. */
+  beats: z.array(beatCandidateSchema).min(1).max(AI_ACTION_LIMITS.beatsMax),
+  instructions: z
+    .string()
+    .trim()
+    .max(AI_ACTION_LIMITS.descriptionMax)
+    .optional(),
+  language: z.string().max(AI_ACTION_LIMITS.languageMax).optional(),
+});
+export type AssignSceneBeatRequest = z.infer<
+  typeof assignSceneBeatRequestSchema
+>;
+
+export const assignSceneBeatModelSchema = z.strictObject({
+  /** 1-based index into the request's `beats`, or 0 when no beat fits. The caller maps it to a beat id. */
+  beatNumber: z.number().int().min(0).max(AI_ACTION_LIMITS.beatsMax),
+  rationale: z.string().trim().max(AI_ACTION_LIMITS.fixSummaryMax),
+});
+export const assignSceneBeatResultSchema = assignSceneBeatModelSchema;
+export type AssignSceneBeatResult = z.infer<typeof assignSceneBeatResultSchema>;
+
+// ---- P. insert-shots (break one scene into shooting-script SHOTs) ----
+
+export const insertShotsRequestSchema = z.strictObject({
+  scene: z.strictObject({
+    heading: z
+      .string()
+      .max(AI_ACTION_LIMITS.locationMax + AI_ACTION_LIMITS.timeMax + 16)
+      .optional(),
+    elements: z
+      .array(scriptElementSchema)
+      .min(1)
+      .max(AI_ACTION_LIMITS.sceneElementsMax),
+  }),
+  instructions: z
+    .string()
+    .trim()
+    .max(AI_ACTION_LIMITS.descriptionMax)
+    .optional(),
+  language: z.string().max(AI_ACTION_LIMITS.languageMax).optional(),
+});
+export type InsertShotsRequest = z.infer<typeof insertShotsRequestSchema>;
+
+export const proposedShotSchema = z.strictObject({
+  /** Insert the SHOT heading AFTER this 1-based line of the numbered scene; 0 = top of scene. */
+  afterLine: z.number().int().min(0).max(AI_ACTION_LIMITS.sceneElementsMax),
+  /** The SHOT heading as it reads in the script, e.g. "CLOSE ON MAYA". */
+  label: z.string().trim().min(1).max(AI_ACTION_LIMITS.shotLabelMax),
+  /** What the shot covers: subjects, blocking, framing. */
+  description: z
+    .string()
+    .trim()
+    .min(1)
+    .max(AI_ACTION_LIMITS.shotDescriptionMax),
+  /** Camera framing + movement ("static wide", "slow push-in"); empty for a plain fixed frame. */
+  camera: z.string().trim().max(AI_ACTION_LIMITS.shotCameraMax),
+});
+export type ProposedShot = z.infer<typeof proposedShotSchema>;
+
+export const insertShotsModelSchema = z.strictObject({
+  shots: z
+    .array(proposedShotSchema)
+    .min(1)
+    .max(AI_ACTION_LIMITS.shotsPerSceneMax),
+});
+export const insertShotsResultSchema = insertShotsModelSchema;
+export type InsertShotsResult = z.infer<typeof insertShotsResultSchema>;
+
+// ---- Q. storyboard-from-shot (line-art frames for one SHOT) ----
+
+export const storyboardFromShotRequestSchema = z.strictObject({
+  /** The shot to board. */
+  shot: z.strictObject({
+    label: z.string().trim().max(AI_ACTION_LIMITS.shotLabelMax).optional(),
+    description: z
+      .string()
+      .trim()
+      .min(1)
+      .max(AI_ACTION_LIMITS.shotDescriptionMax),
+    camera: z.string().trim().max(AI_ACTION_LIMITS.shotCameraMax).optional(),
+  }),
+  /** The surrounding scene, for context, so frames stay consistent with the script. */
+  scene: z.strictObject({
+    heading: z
+      .string()
+      .max(AI_ACTION_LIMITS.locationMax + AI_ACTION_LIMITS.timeMax + 16)
+      .optional(),
+    elements: z
+      .array(scriptElementSchema)
+      .min(1)
+      .max(AI_ACTION_LIMITS.sceneElementsMax),
+  }),
+  instructions: z
+    .string()
+    .trim()
+    .max(AI_ACTION_LIMITS.descriptionMax)
+    .optional(),
+  language: z.string().max(AI_ACTION_LIMITS.languageMax).optional(),
+});
+export type StoryboardFromShotRequest = z.infer<
+  typeof storyboardFromShotRequestSchema
+>;
+
+export const storyboardFrameSchema = z.strictObject({
+  /** A single line-art frame: what it depicts (subjects, blocking, composition, environment). */
+  description: z
+    .string()
+    .trim()
+    .min(3)
+    .max(AI_ACTION_LIMITS.sceneElementTextMax),
+  /**
+   * When this frame keeps the SAME framing as an EARLIER frame of this shot, that earlier frame's
+   * 1-based number; its image seeds this one. Strictly earlier; absent for a new composition.
+   */
+  referenceFrame: z
+    .number()
+    .int()
+    .min(1)
+    .max(AI_ACTION_LIMITS.framesPerShotMax)
+    .optional(),
+});
+export type StoryboardFrame = z.infer<typeof storyboardFrameSchema>;
+
+export const storyboardFromShotModelSchema = z.strictObject({
+  frames: z
+    .array(storyboardFrameSchema)
+    .min(1)
+    .max(AI_ACTION_LIMITS.framesPerShotMax),
+});
+export const storyboardFromShotResultSchema = storyboardFromShotModelSchema;
+export type StoryboardFromShotResult = z.infer<
+  typeof storyboardFromShotResultSchema
+>;
+
 // ---- Registry ----
 
 /** Action -> schema of what the model returns (stored on the ShapeShyft endpoint). */
@@ -1065,6 +1233,9 @@ export const AI_ACTION_MODEL_SCHEMAS = {
   'character-interview': characterInterviewModelSchema,
   'agent-act': agentActModelSchema,
   'storyboard-from-scene': storyboardFromSceneModelSchema,
+  'assign-scene-beat': assignSceneBeatModelSchema,
+  'insert-shots': insertShotsModelSchema,
+  'storyboard-from-shot': storyboardFromShotModelSchema,
 } as const satisfies Record<AiAction, z.ZodType>;
 
 /** Action -> schema of the request body the client sends. */
@@ -1088,6 +1259,9 @@ export const AI_ACTION_REQUEST_SCHEMAS = {
   'character-interview': characterInterviewRequestSchema,
   'agent-act': agentActRequestSchema,
   'storyboard-from-scene': storyboardFromSceneRequestSchema,
+  'assign-scene-beat': assignSceneBeatRequestSchema,
+  'insert-shots': insertShotsRequestSchema,
+  'storyboard-from-shot': storyboardFromShotRequestSchema,
 } as const satisfies Record<AiAction, z.ZodType>;
 
 /** What `POST /ai/{action}` returns in `data`: the normalised result plus what the call cost. */

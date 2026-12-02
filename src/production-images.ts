@@ -44,16 +44,16 @@ export interface GeneratedImageCount {
 export const STORYBOARD_STYLE_ID = 'line-art';
 
 /**
- * One scene's AI-generated storyboard, stored on the hidden Story entity's `fields.sceneStoryboards`
- * keyed by scene id. The PNG bytes live in object storage; `images` holds only the metadata records.
+ * One SHOT's AI-generated storyboard, stored on the hidden Story entity's `fields.shotStoryboards`
+ * keyed by shot id (`ShotJSON.id`). The PNG bytes live in object storage; `images` holds only the
+ * metadata records. A shot has one or more frames — more only when its camera moves. This replaces
+ * the former scene-level `SceneStoryboard`: storyboards now hang off shots, not scenes.
  */
-export interface SceneStoryboard {
-  /** Short title describing the scene (shown in the Storyboards list). */
-  shortTitle: string;
-  /** Fuller prose description of what happens in the scene. */
-  detailedDescription: string;
+export interface ShotStoryboard {
+  /** Short caption for the shot's storyboard (defaults to the shot's label/heading). */
+  caption?: string;
   /** The optional writer instructions this storyboard was generated with. */
   instructions?: string;
-  /** One line-art frame per shot. */
+  /** One line-art frame per generated image (1..N; more when the camera moves). */
   images: ProductionImageRecord[];
 }
