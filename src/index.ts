@@ -26,6 +26,7 @@ export * from './character-images.js';
 export * from './location-images.js';
 export * from './prop-images.js';
 export * from './production-images.js';
+export * from './visual-styles.js';
 export * from './jobs/index.js';
 export * from './reads/index.js';
 export * from './reports/index.js';
