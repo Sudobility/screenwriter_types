@@ -5,7 +5,7 @@
     "": {
       "name": "@sudobility/screenwriter_types",
       "dependencies": {
-        "@sudobility/types": "^1.11.2",
+        "@sudobility/types": "^1.11.3",
         "@sudobility/writing_core": "^0.1.13",
         "lib0": "0.2.117",
         "zod": "~4.6.5",
@@ -202,7 +202,7 @@
 
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
 
-    "@sudobility/types": ["@sudobility/types@1.11.2", "https://npm.pkg.github.com/download/@sudobility/types/1.11.2/d6d0b1809eaca31ef737646032cc431111b58a49", {}, "sha512-gg+bPtcOGNETDt9oNdjcn7R22EfFWmRxMOhj0ADwulBJ9tJ4NaMaXkrTtkWF+figSDZqmD9a9kodgOHseq8gsQ=="],
+    "@sudobility/types": ["@sudobility/types@1.11.3", "https://npm.pkg.github.com/download/@sudobility/types/1.11.3/b7f1501bb89ffdc505bf3114e8d65b55bf8bcee8", {}, "sha512-XswVTxAzl/44OKF45ZB6HN8gEDDsxSlHIjl0feed2JhKRrDtpToHApONa81D2g3s9y5rCyR8LVCjXI3HuBeGRQ=="],
 
     "@sudobility/writing_core": ["@sudobility/writing_core@0.1.13", "https://npm.pkg.github.com/download/@sudobility/writing_core/0.1.13/3455895e356b1e2a7911b999f83899b2f96a362c", { "dependencies": { "@noble/hashes": "~2.4.0", "harfbuzzjs": "1.6.1", "yjs": "~13.6.32", "zod": "~4.6.5" } }, "sha512-6cUDzdealiehnh7Gyfidz3pY9TkZ5JqxPRl7GfJBDmW5wEB2tHmPweUkJQVE020ipdMXJsE80wy7q3p+vU192w=="],
 
